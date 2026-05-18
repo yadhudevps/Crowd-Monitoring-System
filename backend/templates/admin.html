@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - CrowdVision</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        /* Standardized Navbar */
+        .navbar { background: white; padding: 1rem 0; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1); position: sticky; top: 0; z-index: 1000; }
+        .nav-container { max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 2rem; }
+        .logo { font-size: 1.5rem; font-weight: bold; color: #667eea; display: flex; align-items: center; gap: 0.5rem; }
+
+        /* Standardized Buttons */
+        .btn { padding: 0.5rem 1.5rem; border: none; border-radius: 25px; cursor: pointer; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.3s; }
+        .btn-outline { border: 2px solid #667eea; color: #667eea; background: transparent; }
+        .btn-outline:hover { background: #667eea; color: white; transform: translateY(-2px); }
+
+        /* Delete Button */
+        .btn-delete { background: #fff0f0; color: #dc3545; border: 1px solid #ffcdd2; padding: 0.4rem 1rem; border-radius: 15px; cursor: pointer; font-weight: bold; transition: all 0.2s; display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem;}
+        .btn-delete:hover { background: #dc3545; color: white; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(220, 53, 69, 0.2); }
+
+        /* Alerts/Flash Messages */
+        .flash-messages { max-width: 1400px; margin: 1rem auto 0; padding: 0 2rem; }
+        .flash-msg { padding: 1rem 1.5rem; border-radius: 15px; margin-bottom: 0.5rem; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 0.5rem; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .flash-success { background: #d4edda; color: #155724; border-left: 5px solid #28a745; }
+        .flash-error { background: #f8d7da; color: #721c24; border-left: 5px solid #dc3545; }
+
+        /* Admin Dashboard Layout */
+        .container { max-width: 1400px; margin: 1.5rem auto 2rem; padding: 0 2rem; display: flex; flex-direction: column; gap: 2rem; }
+
+        /* Top Navigation Tabs */
+        .top-tabs {
+            background: white;
+            border-radius: 20px;
+            padding: 1rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-item {
+            flex: 1;
+            justify-content: center;
+            padding: 1rem 1.5rem;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #666;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            text-align: center;
+        }
+        .nav-item i { font-size: 1.2rem; }
+        .nav-item:hover { background: #f8f9fa; color: #667eea; transform: translateY(-2px); }
+        .nav-item.active { background: linear-gradient(45deg, #667eea, #764ba2); color: white; box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); transform: translateY(-2px); }
+
+        /* Main Content */
+        .content-panel { background: white; border-radius: 20px; padding: 2rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); display: none; animation: fadeIn 0.3s ease-in-out; }
+        .content-panel.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Gradient Headings */
+        h2 { font-size: 1.8rem; margin-bottom: 1.5rem; background: linear-gradient(45deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; display: flex; justify-content: space-between; align-items: center; }
+        .badge { background: #eef2ff; color: #667eea; padding: 0.3rem 1rem; border-radius: 20px; font-size: 0.9rem; font-weight: bold; border: 1px solid #c3cfe2; }
+
+        /* Clean Light Tables */
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid #e1e5e9; vertical-align: middle; }
+        th { color: #666; font-weight: 600; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.5px; background: #f8f9fa; }
+        th:first-child { border-top-left-radius: 10px; }
+        th:last-child { border-top-right-radius: 10px; }
+        tbody tr { transition: background 0.3s; }
+        tbody tr:hover { background: #f8f9fa; }
+
+        .user-avatar { display: inline-flex; justify-content: center; align-items: center; width: 35px; height: 35px; border-radius: 50%; background: #eef2ff; color: #667eea; font-weight: bold; margin-right: 10px; }
+        .user-id { color: #999; font-family: monospace; font-size: 0.9rem; }
+
+        /* Feedback Cards */
+        .feedback-grid { display: flex; flex-direction: column; gap: 1rem; }
+        .feedback-card { padding: 1.5rem; border-radius: 15px; background: white; border: 2px solid #e1e5e9; transition: all 0.3s; }
+        .feedback-card:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.05); border-color: #667eea; }
+        .feedback-header { display: flex; justify-content: space-between; margin-bottom: 1rem; color: #666; font-size: 0.9rem; align-items: center; border-bottom: 1px solid #f5f7fa; padding-bottom: 0.75rem; }
+        .feedback-author { display: flex; align-items: center; font-weight: bold; color: #333; }
+        .feedback-subject { font-size: 1.1rem; font-weight: bold; color: #333; margin-bottom: 0.5rem; }
+        .feedback-message { color: #555; line-height: 1.6; background: #f8f9fa; padding: 1rem; border-radius: 10px; font-style: italic; }
+
+        /* Alert Logs */
+        .log-box { background: #1a1a2e; color: #4ade80; font-family: 'Consolas', monospace; padding: 1.5rem; border-radius: 15px; height: 400px; overflow-y: auto; line-height: 1.6; font-size: 0.9rem; box-shadow: inset 0 2px 10px rgba(0,0,0,0.3); }
+        .log-entry { border-bottom: 1px solid rgba(255,255,255,0.05); padding: 0.4rem 0; }
+        .log-entry:hover { background: rgba(255,255,255,0.05); }
+        .log-box::-webkit-scrollbar { width: 8px; }
+        .log-box::-webkit-scrollbar-track { background: #1a1a2e; border-radius: 10px; }
+        .log-box::-webkit-scrollbar-thumb { background: #4a4a6a; border-radius: 10px; }
+
+        .empty-state { text-align: center; padding: 3rem; color: #999; }
+        .empty-state i { font-size: 3rem; color: #e1e5e9; margin-bottom: 1rem; }
+
+        @media (max-width: 768px) {
+            .nav-item { flex: 100%; justify-content: flex-start; }
+            .nav-container { flex-direction: column; gap: 1rem; padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo"><i class="fas fa-shield-alt"></i> CrowdVision Admin</div>
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <span style="font-weight: 500; color: #333;">Welcome, {{ session.username }}!</span>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-msg flash-{{ category }}">
+                        {% if category == 'success' %} <i class="fas fa-check-circle"></i> {% else %} <i class="fas fa-exclamation-circle"></i> {% endif %}
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div class="container">
+        <div class="top-tabs">
+            <div class="nav-item active" onclick="switchTab('users', this)">
+                <i class="fas fa-users"></i> Registered Users
+            </div>
+            <div class="nav-item" onclick="switchTab('feedback', this)">
+                <i class="fas fa-comments"></i> User Feedback
+            </div>
+            <div class="nav-item" onclick="switchTab('broadcast', this)">
+                <i class="fas fa-bullhorn"></i> Send Notification
+            </div>
+            <div class="nav-item" onclick="switchTab('logs', this)">
+                <i class="fas fa-terminal"></i> System Alerts
+            </div>
+        </div>
+
+        <div class="main-content">
+
+            <div id="users" class="content-panel active">
+                <h2>
+                    <span><i class="fas fa-users"></i> Registered Users</span>
+                    <span class="badge">{{ users|length }} Total</span>
+                </h2>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>User Profile</th>
+                                <th>Email Address</th>
+                                <th>Join Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr>
+                                <td class="user-id">#{{ "%04d" | format(user.id) }}</td>
+                                <td>
+                                    <div style="display: flex; align-items: center; font-weight: bold;">
+                                        <div class="user-avatar">{{ user.username[0]|upper }}</div>
+                                        {{ user.username }}
+                                    </div>
+                                </td>
+                                <td>{{ user.email }}</td>
+                                <td style="color: #888;">{{ user.created_at }}</td>
+                                <td>
+                                    <form action="{{ url_for('delete_user', user_id=user.id) }}" method="POST" style="margin: 0;" onsubmit="return confirm('Are you sure you want to completely delete the user {{ user.username }}? This action cannot be undone.');">
+                                        <button type="submit" class="btn-delete">
+                                            <i class="fas fa-trash-alt"></i> Delete
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5">
+                                    <div class="empty-state">
+                                        <i class="fas fa-user-slash"></i>
+                                        <p>No regular users found.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="feedback" class="content-panel">
+                <h2>
+                    <span><i class="fas fa-comments"></i> User Feedback</span>
+                    <span class="badge">{{ feedbacks|length }} Messages</span>
+                </h2>
+
+                <div class="feedback-grid">
+                    {% for fb in feedbacks %}
+                    <div class="feedback-card">
+                        <div class="feedback-header">
+                            <div class="feedback-author">
+                                <div class="user-avatar" style="width: 30px; height: 30px; font-size: 0.9rem;">{{ fb.username[0]|upper }}</div>
+                                {{ fb.username }} <span class="user-id" style="margin-left: 5px;">(#{{ "%04d" | format(fb.user_id) }})</span>
+                            </div>
+                            <div><i class="far fa-clock"></i> {{ fb.created_at }}</div>
+                        </div>
+                        <div class="feedback-subject">{{ fb.subject }}</div>
+                        <div class="feedback-message">"{{ fb.message }}"</div>
+                    </div>
+                    {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>No feedback received yet. You're all caught up!</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div id="broadcast" class="content-panel">
+                <h2>
+                    <span><i class="fas fa-bullhorn"></i> Send System Broadcast</span>
+                </h2>
+                <div class="feedback-card" style="background: #f8f9fa;">
+                    <form method="POST" action="{{ url_for('send_notification') }}">
+                        <div style="margin-bottom: 1.5rem;">
+                            <label style="display:block; margin-bottom:0.5rem; font-weight:bold; color: #333;">Message for all users</label>
+                            <textarea name="message" required style="width: 100%; padding: 1rem; border-radius: 15px; border: 2px solid #e1e5e9; min-height: 120px; font-family: inherit; font-size: 1rem;" placeholder="Type your announcement here... (e.g., 'The system will be down for maintenance at midnight.')"></textarea>
+                        </div>
+                        <button type="submit" class="btn" style="background: linear-gradient(45deg, #667eea, #764ba2); color: white; border: none; padding: 0.75rem 2rem; font-size: 1.1rem;">
+                            <i class="fas fa-paper-plane"></i> Send Notification Now
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="logs" class="content-panel">
+                <h2>
+                    <span><i class="fas fa-exclamation-triangle"></i> Recent Critical Alerts</span>
+                    <span class="badge" style="background: #fff0f0; color: #dc3545; border-color: #ffcdd2;">Live</span>
+                </h2>
+                <div class="log-box">
+                    {% for alert in alerts %}
+                        <div class="log-entry">> {{ alert }}</div>
+                    {% else %}
+                        <div class="log-entry" style="color: #666; font-style: italic; text-align: center; margin-top: 2rem;">No alerts logged in the system yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tabId, element) {
+            // Hide all panels
+            document.querySelectorAll('.content-panel').forEach(panel => {
+                panel.classList.remove('active');
+            });
+
+            // Remove active state from all nav items
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+
+            // Show selected panel
+            document.getElementById(tabId).classList.add('active');
+
+            // Add active state to clicked nav item
+            element.classList.add('active');
+        }
+
+        // Auto-dismiss flash messages after 4 seconds
+        setTimeout(() => {
+            const flashes = document.querySelectorAll('.flash-msg');
+            flashes.forEach(flash => {
+                flash.style.transition = 'opacity 0.5s ease';
+                flash.style.opacity = '0';
+                setTimeout(() => flash.remove(), 500);
+            });
+        }, 4000);
+    </script>
+</body>
+</html>

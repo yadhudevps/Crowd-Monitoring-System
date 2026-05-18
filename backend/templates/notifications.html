@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Notifications - CrowdVision</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        /* Standardized Navbar */
+        .navbar { background: white; padding: 1rem 0; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1); position: sticky; top: 0; z-index: 1000; }
+        .nav-container { max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 2rem; }
+        .logo { font-size: 1.5rem; font-weight: bold; color: #667eea; display: flex; align-items: center; gap: 0.5rem; }
+        .user-info { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; justify-content: flex-end; }
+
+        /* Standardized Buttons */
+        .btn { padding: 0.5rem 1.5rem; border: none; border-radius: 25px; cursor: pointer; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.3s; }
+        .btn-outline { border: 2px solid #667eea; color: #667eea; background: transparent; }
+        .btn-outline:hover { background: #667eea; color: white; transform: translateY(-2px); }
+
+        /* Main Container */
+        .container {
+            max-width: 800px;
+            margin: 3rem auto;
+            padding: 2.5rem;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .header-section { text-align: center; margin-bottom: 2.5rem; border-bottom: 2px solid #f5f7fa; padding-bottom: 1.5rem;}
+        .header-section h1 { font-size: 2.2rem; margin-bottom: 0.5rem; background: linear-gradient(45deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; display: flex; justify-content: center; align-items: center; gap: 10px;}
+        .header-section p { color: #666; font-size: 1.1rem; }
+
+        /* Notification List */
+        .notif-list { display: flex; flex-direction: column; gap: 1.5rem; }
+
+        .notif-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 1.5rem;
+            border-left: 5px solid #667eea;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .notif-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.05);
+            background: #fff;
+            border: 1px solid #e1e5e9;
+            border-left: 5px solid #667eea;
+        }
+
+        .notif-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: #888;
+        }
+
+        .notif-icon {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #667eea;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        .notif-body {
+            color: #444;
+            line-height: 1.6;
+            font-size: 1.05rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #a0aec0;
+        }
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            color: #e2e8f0;
+        }
+
+        @media (max-width: 768px) {
+            .container { margin: 1.5rem 1rem; padding: 1.5rem; }
+            .nav-container { flex-direction: column; gap: 1rem; padding: 1rem; }
+            .user-info { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo"><i class="fas fa-video"></i> CrowdVision</div>
+            <div class="user-info">
+                <span style="font-weight: 500; color: #333; margin: 0 0.5rem;">Welcome, {{ session.username }}!</span>
+                <a href="{{ url_for('index') }}" class="btn btn-outline" style="white-space:nowrap;"><i class="fas fa-satellite-dish"></i> Live Monitoring</a>
+                <a href="{{ url_for('video_upload') }}" class="btn btn-outline" style="white-space:nowrap;"><i class="fas fa-upload"></i> Video Upload</a>
+                <a href="{{ url_for('view_notifications') }}" class="btn btn-outline" style="white-space:nowrap;"><i class="fas fa-bell"></i> Notifications</a>
+                <a href="{{ url_for('submit_feedback') }}" class="btn btn-outline" style="white-space:nowrap;"><i class="fas fa-comment"></i> Feedback</a>
+
+                {% if session.get('is_admin') %}
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline" style="background: #2d3748; color: white; border-color: #2d3748; white-space:nowrap;"><i class="fas fa-shield-alt"></i> Admin Panel</a>
+                {% endif %}
+
+                <a href="{{ url_for('logout') }}" class="btn btn-outline"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="header-section">
+            <h1><i class="fas fa-bell" style="color: #667eea;"></i> System Announcements</h1>
+            <p>Important updates and broadcasts from the CrowdVision administrators.</p>
+        </div>
+
+        <div class="notif-list">
+            {% for notif in notifications %}
+            <div class="notif-card">
+                <div class="notif-header">
+                    <span class="notif-icon"><i class="fas fa-bullhorn"></i> Broadcast Message</span>
+                    <span class="notif-time"><i class="far fa-clock"></i> {{ notif.created_at }}</span>
+                </div>
+                <div class="notif-body">
+                    {{ notif.message }}
+                </div>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-check-circle"></i>
+                <h2>You're all caught up!</h2>
+                <p>There are no system announcements at this time.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>
